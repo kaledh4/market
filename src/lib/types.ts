@@ -7,6 +7,7 @@ export type BucketScore = {
   volatility: number;
   score: number;
   details: string;
+  latestPrice: number;
 };
 
 export type InitialScores = {
@@ -29,6 +30,6 @@ export type ChartDataPoint = {
 
 export type NewsArticle = {
   title: string;
-  source: string;
+  source: { name: string };
   url: string;
 };

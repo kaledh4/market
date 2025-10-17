@@ -26,7 +26,7 @@ function RiskContent({ analysis, newsArticles }: RiskAssessmentCardProps) {
                             <li key={index}>
                                 <a href={article.url} target="_blank" rel="noopener noreferrer" className="flex items-center gap-2 hover:text-primary transition-colors">
                                     <ExternalLink className="h-3 w-3 shrink-0"/>
-                                    <span className="truncate">{article.title} - <span className="font-semibold">{article.source}</span></span>
+                                    <span className="truncate">{article.title} - <span className="font-semibold">{article.source.name}</span></span>
                                 </a>
                             </li>
                         ))}

@@ -56,14 +56,15 @@ const calculateVolatility = (data: number[], window = 30): number => {
  */
 export function calculateBucketScore(data: ChartDataPoint[], name: string): BucketScore {
   const prices = data.map(p => p.value);
+  const lastPrice = prices.length > 0 ? prices[prices.length - 1] : 0;
+
   if (prices.length < 50) {
-    return { name, trend: 0, momentum: 0, volatility: 0, score: 0, details: "Not enough data" };
+    return { name, trend: 0, momentum: 0, volatility: 0, score: 0, details: "Not enough data", latestPrice: lastPrice };
   }
 
   const ema20 = calculateEma(prices, 20).pop()!;
   const ema50 = calculateEma(prices, 50).pop()!;
-  const lastPrice = prices[prices.length - 1];
-
+  
   // Trend Score
   const isGoldenCross = ema20 > ema50;
   const trendDistPct = ((ema20 - ema50) / lastPrice) * 100;
@@ -88,7 +89,8 @@ export function calculateBucketScore(data: ChartDataPoint[], name: string): Buck
     momentum: rsiComponent,
     volatility,
     score: Math.max(-100, Math.min(100, score)),
-    details: `${trendDescription}, ${momentumDescription}`
+    details: `${trendDescription}, ${momentumDescription}`,
+    latestPrice: lastPrice,
   };
 }
 
@@ -141,13 +143,14 @@ export function calculateConfidence(
  * Analyzes M2 growth to produce a macro score.
  */
 export function analyzeM2Growth(m2Data: ChartDataPoint[]) {
-    if (m2Data.length < 13) { // Need at least 3 months of weekly data
+    if (m2Data.length < 13) { // Need at least 12 months for YoY
         return { macroScore: 0, m2Growth: 0 };
     }
+    // Find value from ~1 year ago
     const latest = m2Data[m2Data.length - 1].value;
-    const prev = m2Data[m2Data.length - 13].value;
+    const prevYear = m2Data.length > 12 ? m2Data[m2Data.length - 13].value : m2Data[0].value;
 
-    const m2Growth = ((latest - prev) / prev) * 100 * 4; // Annualized
+    const m2Growth = ((latest - prevYear) / prevYear) * 100; // Year-over-year growth
     const macroScore = Math.max(-100, Math.min(100, m2Growth * 10));
 
     return { macroScore, m2Growth };

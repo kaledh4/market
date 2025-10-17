@@ -10,6 +10,7 @@ import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
 import { AlertTriangle } from 'lucide-react';
 import { getMarketAnalysis } from '@/ai/flows/get-market-analysis';
 import { analyzeMarketSentiment } from '@/ai/flows/analyze-market-sentiment';
+import KeyMetricsTabs from '@/components/dashboard/key-metrics-tabs';
 
 export default async function DashboardPage() {
   // 1. Data Ingestion from Live APIs
@@ -38,7 +39,7 @@ export default async function DashboardPage() {
                 <AlertTriangle className="h-4 w-4" />
                 <AlertTitle>API Data Missing</AlertTitle>
                 <AlertDescription>
-                    Could not fetch live market data. The dashboard is using fallback data. Please ensure your API keys in the `.env` file are correct and that you have not exceeded the API rate limits.
+                    Could not fetch live market data. The dashboard may be using fallback data. Please ensure your API keys in the `.env` file are correct and that you have not exceeded the API rate limits.
                 </AlertDescription>
             </Alert>
         </main>
@@ -49,16 +50,9 @@ export default async function DashboardPage() {
   const newsHeadlines = newsArticles.map(a => a.title);
   
   const equitiesScore = calculateBucketScore(equitiesData, 'S&P 500');
-  const btcScore = calculateBucketScore(btcData, 'BTC');
+  const cryptoScore = calculateBucketScore(btcData, 'Crypto');
   const goldScore = calculateBucketScore(goldData, 'Gold');
   
-  const cryptoScore = {
-    ...btcScore,
-    name: 'Crypto',
-    score: btcScore.score,
-    volatility: btcScore.volatility,
-  };
-
   const { macroScore, m2Growth } = analyzeM2Growth(m2Data);
   
   // 2. Aggregation
@@ -124,12 +118,21 @@ export default async function DashboardPage() {
           <div className="lg:col-span-1 xl:col-span-3">
              <HistoricalTimeline data={historicalData} />
           </div>
+          
+          <div className="md:col-span-2 lg:col-span-3 xl:col-span-4">
+            <KeyMetricsTabs 
+              equitiesData={equitiesData}
+              btcData={btcData}
+              goldData={goldData}
+              m2Data={m2Data}
+            />
+          </div>
 
           <div className="md:col-span-2 lg:col-span-3 xl:col-span-4">
              <ScoreDetailsCard scores={marketData.scores} macroScore={marketData.macroScore} />
           </div>
 
-          <div className="md:col-span-2 lg:col-span-3 xl:col-span-4">
+          <div className="md-col-span-2 lg:col-span-3 xl:col-span-4">
              <RiskAssessmentCard 
                 analysis={marketAnalysis.analysis}
                 newsArticles={newsArticles}
