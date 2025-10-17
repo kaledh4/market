@@ -60,7 +60,7 @@ async function getAlphaVantageCryptoTimeSeries(symbol: string): Promise<ChartDat
 
 // Fetch commodity data (like Gold) from Alpha Vantage
 async function getAlphaVantageCommodity(commodity: 'GOLD' | 'SILVER' | 'PLATINUM' | 'PALLADIUM', interval: 'daily' | 'weekly' | 'monthly' = 'daily'): Promise<ChartDataPoint[]> {
-    const url = `${ALPHA_VANTAGE_BASE_URL}?function=PRECIOUS_METALS&symbol=${commodity}&interval=${interval}&apikey=${API_KEY}`;
+    const url = `${ALPHA_VANTAGE_BASE_URL}?function=${commodity}&interval=${interval}&apikey=${API_KEY}`;
     const data = await fetchApiData(url);
     if (!data || !data.data) {
         return [];
