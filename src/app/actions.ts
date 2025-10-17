@@ -1,14 +1,14 @@
 "use server";
 
-import { adjustM2GrowthImpact } from "@/ai/flows/adjust-m2-growth-impact";
-import type { AdjustM2GrowthImpactInput } from "@/ai/flows/adjust-m2-growth-impact";
+import { analyzeMarketSentiment } from "@/ai/flows/analyze-market-sentiment";
+import type { AnalyzeMarketSentimentInput } from "@/ai/flows/analyze-market-sentiment";
 
-export async function getAdjustedM2Impact(input: AdjustM2GrowthImpactInput) {
+export async function getMarketSentiment(input: AnalyzeMarketSentimentInput) {
     try {
-        const result = await adjustM2GrowthImpact(input);
+        const result = await analyzeMarketSentiment(input);
         return { success: true, data: result };
     } catch (error) {
-        console.error("Error in getAdjustedM2Impact action:", error);
-        return { success: false, error: "Failed to analyze impact. Please try again." };
+        console.error("Error in getMarketSentiment action:", error);
+        return { success: false, error: "Failed to analyze sentiment. Please try again." };
     }
 }

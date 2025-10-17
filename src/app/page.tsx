@@ -63,12 +63,6 @@ export default async function DashboardPage() {
     macroScore,
   };
 
-  const initialScoresForAI = {
-    equitiesScore: equitiesScore.score,
-    cryptoScore: cryptoScore.score,
-    goldScore: goldScore.score,
-  };
-
   return (
     <div className="flex flex-col min-h-screen bg-background">
       <Header />
@@ -99,7 +93,7 @@ export default async function DashboardPage() {
           </div>
 
           <div className="md:col-span-1 lg:col-span-1 xl:col-span-2">
-            <InteractiveAnalysisCard initialScores={initialScoresForAI} />
+            <InteractiveAnalysisCard newsHeadlines={newsHeadlines.slice(0, 5)} />
           </div>
         </div>
       </main>
