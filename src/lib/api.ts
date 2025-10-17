@@ -40,26 +40,35 @@ async function fetchApiData(url: string, options: any = {}) {
   }
 }
 
-// Fetch daily time series for SPY from a public endpoint
-async function getSPYPrices(): Promise<ChartDataPoint[]> {
-    const url = `https://query1.finance.yahoo.com/v8/finance/chart/SPY?region=US&lang=en-US&includePrePost=false&interval=1d&useYfid=true&range=100d&corsDomain=finance.yahoo.com&.tsrc=finance`;
+// Fetch daily time series for S&P 500 Index from a public endpoint
+async function getSP500Prices(): Promise<ChartDataPoint[]> {
+    const url = `https://query1.finance.yahoo.com/v8/finance/chart/%5EGSPC?region=US&lang=en-US&includePrePost=false&interval=1d&useYfid=true&range=100d&corsDomain=finance.yahoo.com&.tsrc=finance`;
     try {
         const data = await fetchApiData(url, { headers: { 'User-Agent': 'Mozilla/5.0' }});
         if (!data || !data.chart || !data.chart.result || !data.chart.result[0]) {
-            console.error('Invalid SPY data received');
-            return generateFallbackData(100, 500, 15);
+            console.error('Invalid S&P 500 data received');
+            return generateFallbackData(100, 5000, 15); // Adjusted base for index
         }
         const timestamps = data.chart.result[0].timestamp;
         const prices = data.chart.result[0].indicators.quote[0].close;
 
-        return timestamps.map((ts: number, i: number) => ({
-            date: format(new Date(ts * 1000), 'yyyy-MM-dd'),
-            value: prices[i],
-        }));
+        const validData = timestamps
+          .map((ts: number, i: number) => ({
+              date: format(new Date(ts * 1000), 'yyyy-MM-dd'),
+              value: prices[i],
+          }))
+          .filter((point: { value: number | null }) => point.value !== null);
+        
+        if (validData.length === 0) {
+            console.error('All S&P 500 data points were null.');
+            return generateFallbackData(100, 5000, 15);
+        }
+
+        return validData;
 
     } catch (error) {
-        console.error('Failed to fetch SPY prices:', error);
-        return generateFallbackData(100, 500, 15);
+        console.error('Failed to fetch S&P 500 prices:', error);
+        return generateFallbackData(100, 5000, 15);
     }
 }
 
@@ -113,11 +122,6 @@ async function getGoldPrices(): Promise<ChartDataPoint[]> {
 }
 
 
-// Fetch M2 Supply data - No longer used, but kept for potential future use.
-async function getM2Supply(): Promise<ChartDataPoint[]> {
-    return generateFallbackData(104, 21000, 5); 
-}
-
 // Fetch news headlines from NewsAPI.org
 export async function getNewsHeadlines(): Promise<NewsArticle[]> {
     if (!NEWS_API_KEY || NEWS_API_KEY === 'YOUR_API_KEY' || NEWS_API_KEY === '80bb488adbdb45e7af4654d43934018b') {
@@ -137,6 +141,5 @@ export async function getNewsHeadlines(): Promise<NewsArticle[]> {
 }
 
 export const getBtcData = getBtcPrices;
-export const getEquitiesData = getSPYPrices;
+export const getEquitiesData = getSP500Prices;
 export const getGoldData = getGoldPrices;
-export const getM2Data = getM2Supply;
