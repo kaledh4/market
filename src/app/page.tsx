@@ -4,17 +4,26 @@ import HistoricalTimeline from '@/components/dashboard/historical-timeline';
 import RiskAssessmentCard from '@/components/dashboard/risk-assessment-card';
 import InteractiveAnalysisCard from '@/components/dashboard/interactive-analysis-card';
 import KeyMetricsTabs from '@/components/dashboard/key-metrics-tabs';
-import { generateBtcData, generateEthData, generateEquitiesData, generateGoldData, generateM2Data, getHistoricalDirections } from '@/lib/data';
+import { getHistoricalDirections } from '@/lib/data';
 import { calculateBucketScore, aggregateGlobalScore, getDirectionFromG, calculateConfidence, analyzeM2Growth } from '@/lib/analysis';
 import ScoreDetailsCard from '@/components/dashboard/score-details-card';
+import { getBtcData, getEthData, getEquitiesData, getGoldData, getM2Data } from '@/lib/api';
 
 export default async function DashboardPage() {
-  // 1. Data Ingestion & Signal Calculation (Simulated)
-  const equitiesData = generateEquitiesData(60);
-  const btcData = generateBtcData(60);
-  const ethData = generateEthData(60);
-  const goldData = generateGoldData(60);
-  const m2Data = generateM2Data(52 * 2); // 2 years of weekly data
+  // 1. Data Ingestion from Live APIs
+  const [
+    equitiesData,
+    btcData,
+    ethData,
+    goldData,
+    m2Data,
+  ] = await Promise.all([
+    getEquitiesData(),
+    getBtcData(60),
+    getEthData(60),
+    getGoldData(),
+    getM2Data(),
+  ]);
 
   const equitiesScore = calculateBucketScore(equitiesData, 'S&P 500');
   const btcScore = calculateBucketScore(btcData, 'BTC');
