@@ -6,7 +6,7 @@ import { Slider } from '@/components/ui/slider';
 import { Button } from '@/components/ui/button';
 import { SlidersHorizontal, Loader2 } from 'lucide-react';
 import { getAdjustedM2Impact } from '@/app/actions';
-import type { AdjustM2GrowthImpactOutput } from "@/ai/flows/adjust-m2-growth-impact";
+import type { AdjustM2GrowthImpactOutput, AdjustM2GrowthImpactInput } from "@/ai/flows/adjust-m2-growth-impact";
 import { Badge } from '../ui/badge';
 
 
@@ -16,13 +16,7 @@ const directionConfig = {
   Sideways: 'bg-gray-100 text-gray-800 border-gray-300 dark:bg-gray-700/50 dark:text-gray-300 dark:border-gray-600',
 };
 
-type InitialScoresForAI = {
-    equitiesScore: number;
-    cryptoScore: number;
-}
-
-
-export default function InteractiveAnalysisCard({ initialScores }: { initialScores: InitialScoresForAI }) {
+export default function InteractiveAnalysisCard({ initialScores }: { initialScores: AdjustM2GrowthImpactInput }) {
   const [m2Adjustment, setM2Adjustment] = useState(0);
   const [isPending, startTransition] = useTransition();
   const [result, setResult] = useState<AdjustM2GrowthImpactOutput | null>(null);

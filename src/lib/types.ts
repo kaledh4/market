@@ -1,15 +1,18 @@
 export type MarketDirection = "Bullish" | "Bearish" | "Sideways";
 
 export type BucketScore = {
+  name: string;
   trend: number;
   momentum: number;
   volatility: number;
   score: number;
+  details: string;
 };
 
 export type InitialScores = {
   equitiesScore: number;
   cryptoScore: number;
+  goldScore: number;
 };
 
 export type HistoricalData = {

@@ -20,6 +20,9 @@ const AdjustM2GrowthImpactInputSchema = z.object({
  cryptoScore: z
     .number()
     .describe("The current crypto market score.").optional(),
+ goldScore: z
+    .number()
+    .describe("The current gold market score.").optional(),
 });
 
 export type AdjustM2GrowthImpactInput = z.infer<typeof AdjustM2GrowthImpactInputSchema>;
@@ -51,9 +54,10 @@ const adjustM2GrowthImpactPrompt = ai.definePrompt({
 Market Scores:
 Equities: {{#if equitiesScore}}{{{equitiesScore}}}{{else}}0{{/if}}
 Crypto: {{#if cryptoScore}}{{{cryptoScore}}}{{else}}0{{/if}}
+Gold: {{#if goldScore}}{{{goldScore}}}{{else}}0{{/if}}
 M2 Growth Adjustment: {{{m2GrowthAdjustment}}}
 
-First, calculate the adjusted global score based on these inputs. Assume the equities and crypto scores are weighted 0.6 and 0.4 respectively. The M2 growth adjustment should be added to the global score.
+First, calculate the adjusted global score based on these inputs. Assume the equities, crypto, and gold scores are weighted 0.5, 0.3, and 0.2 respectively. The M2 growth adjustment should be added to the global score.
 
 Then, determine the market direction based on the following thresholds:
 - Bullish: Global score >= 20

@@ -1,4 +1,4 @@
-import { ChartDataPoint, HistoricalData, MarketDirection } from "./types";
+import { BucketScore, ChartDataPoint, HistoricalData, MarketDirection } from "./types";
 
 // Helper for Exponential Moving Average
 const calculateEma = (data: number[], period: number): number[] => {
@@ -54,10 +54,10 @@ const calculateVolatility = (data: number[], window = 30): number => {
 /**
  * Calculates trend, momentum, volatility, and an overall score for a given asset class.
  */
-export function calculateBucketScore(data: ChartDataPoint[]) {
+export function calculateBucketScore(data: ChartDataPoint[], name: string): BucketScore {
   const prices = data.map(p => p.value);
   if (prices.length < 50) {
-    return { trend: 0, momentum: 0, volatility: 0, score: 0 };
+    return { name, trend: 0, momentum: 0, volatility: 0, score: 0, details: "Not enough data" };
   }
 
   const ema20 = calculateEma(prices, 20).pop()!;
@@ -65,6 +65,7 @@ export function calculateBucketScore(data: ChartDataPoint[]) {
   const lastPrice = prices[prices.length - 1];
 
   // Trend Score
+  const isGoldenCross = ema20 > ema50;
   const trendDistPct = ((ema20 - ema50) / lastPrice) * 100;
   const trendComponent = Math.tanh(trendDistPct / 5.0) * 100;
 
@@ -77,12 +78,17 @@ export function calculateBucketScore(data: ChartDataPoint[]) {
   const volPenalty = Math.min(100, volatility * 2.5);
 
   const score = 0.5 * trendComponent + 0.3 * rsiComponent - 0.2 * volPenalty;
+  
+  const trendDescription = isGoldenCross ? `Golden Cross (EMA20 > EMA50)` : `Death Cross (EMA20 < EMA50)`;
+  const momentumDescription = rsiVal > 70 ? `Overbought (RSI: ${rsiVal.toFixed(1)})` : rsiVal < 30 ? `Oversold (RSI: ${rsiVal.toFixed(1)})` : `Neutral (RSI: ${rsiVal.toFixed(1)})`;
 
   return {
+    name,
     trend: trendComponent,
     momentum: rsiComponent,
     volatility,
     score: Math.max(-100, Math.min(100, score)),
+    details: `${trendDescription}, ${momentumDescription}`
   };
 }
 
@@ -93,7 +99,7 @@ export function aggregateGlobalScore(
   scoresByBucket: { [key: string]: number },
   macroScore: number
 ): number {
-  const weights = { equities: 0.6, crypto: 0.4 };
+  const weights = { equities: 0.5, crypto: 0.3, gold: 0.2 };
   let total = 0;
   for (const key in scoresByBucket) {
     total += (weights[key as keyof typeof weights] || 0) * scoresByBucket[key];
@@ -120,8 +126,8 @@ export function calculateConfidence(
   currentDirection: MarketDirection,
   history: HistoricalData[]
 ): number {
-  const base = Math.min(90, Math.abs(G) * 2);
-  const vol_factor = Math.max(0.1, 1 - volatility_avg / 100.0);
+  const base = Math.min(90, Math.abs(G) * 2.2);
+  const vol_factor = Math.max(0.1, 1 - volatility_avg / 150.0);
 
   const agreementCount = history.filter(h => h.direction === currentDirection).length;
   const history_agreement = agreementCount / history.length;
