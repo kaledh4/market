@@ -26,3 +26,9 @@ export type ChartDataPoint = {
   ema20?: number;
   ema50?: number;
 };
+
+export type NewsArticle = {
+  title: string;
+  source: string;
+  url: string;
+};

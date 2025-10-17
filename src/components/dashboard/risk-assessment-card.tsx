@@ -1,15 +1,16 @@
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import { analyzeMarketSentiment } from '@/ai/flows/analyze-market-sentiment';
 import { summarizeMarketRisks } from '@/ai/flows/summarize-market-risks';
-import { ShieldAlert, TrendingUp, TrendingDown, Minus } from 'lucide-react';
+import { ShieldAlert, TrendingUp, TrendingDown, Minus, ExternalLink } from 'lucide-react';
 import React from 'react';
 import { Skeleton } from '../ui/skeleton';
 import { Badge } from '../ui/badge';
+import { NewsArticle } from '@/lib/types';
 
 type RiskAssessmentCardProps = {
     m2Growth: number;
     volatility: number;
-    newsHeadlines: string[];
+    newsArticles: NewsArticle[];
 };
 
 const sentimentConfig = {
@@ -31,18 +32,13 @@ const getSentimentIcon = (score: number) => {
 }
 
 
-async function RiskContent({ m2Growth, volatility, newsHeadlines }: RiskAssessmentCardProps) {
-    const safeHeadlines = newsHeadlines.length > 0 ? newsHeadlines : [
-        "Fed signals potential rate hikes amid inflation fears.",
-        "Tech stocks rally on strong earnings reports.",
-        "Geopolitical tensions rise in Eastern Europe, impacting energy prices.",
-        "Crypto market sees massive sell-off as regulatory concerns mount.",
-    ];
+async function RiskContent({ m2Growth, volatility, newsArticles }: RiskAssessmentCardProps) {
+    const newsHeadlines = newsArticles.map(a => a.title);
 
     const [sentimentResult, riskSummary] = await Promise.all([
-        analyzeMarketSentiment({ newsHeadlines: safeHeadlines.slice(0, 5) }),
+        analyzeMarketSentiment({ newsHeadlines: newsHeadlines.slice(0, 5) }),
         summarizeMarketRisks({
-            newsHeadlines: safeHeadlines,
+            newsHeadlines: newsHeadlines,
             m2Growth: m2Growth,
             volatility: volatility,
         })
@@ -55,20 +51,35 @@ async function RiskContent({ m2Growth, volatility, newsHeadlines }: RiskAssessme
     return (
         <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
             <div className="md:col-span-2">
-                <h4 className="font-semibold mb-2 text-sm">Risk Summary</h4>
+                <h4 className="font-semibold mb-2 text-sm">AI Risk Summary</h4>
                 <p className="text-sm text-muted-foreground whitespace-pre-wrap">
                     {riskSummary.risks}
                 </p>
             </div>
-            <div className="p-4 rounded-lg bg-secondary/30 text-center space-y-3">
-                <h4 className="font-semibold text-sm mb-2 text-secondary-foreground flex items-center justify-center gap-2">
-                    News Sentiment {sentimentIcon}
-                </h4>
-                <Badge className={`text-lg ${sentimentConfig[sentimentLabel]}`}>
-                    {sentimentLabel}
-                </Badge>
-                <div className="text-xs text-muted-foreground pt-2">
-                    <p>Score: <span className="font-bold">{sentimentScore.toFixed(2)}</span></p>
+            <div className="space-y-4">
+                <div className="p-4 rounded-lg bg-secondary/30 text-center space-y-3">
+                    <h4 className="font-semibold text-sm mb-2 text-secondary-foreground flex items-center justify-center gap-2">
+                        News Sentiment {sentimentIcon}
+                    </h4>
+                    <Badge className={`text-lg ${sentimentConfig[sentimentLabel]}`}>
+                        {sentimentLabel}
+                    </Badge>
+                    <div className="text-xs text-muted-foreground pt-2">
+                        <p>Score: <span className="font-bold">{sentimentScore.toFixed(2)}</span></p>
+                    </div>
+                </div>
+                 <div>
+                    <h4 className="font-semibold mb-2 text-sm">News Sources</h4>
+                    <ul className="text-xs text-muted-foreground space-y-2">
+                        {newsArticles.slice(0, 3).map((article, index) => (
+                            <li key={index}>
+                                <a href={article.url} target="_blank" rel="noopener noreferrer" className="flex items-center gap-2 hover:text-primary transition-colors">
+                                    <ExternalLink className="h-3 w-3 shrink-0"/>
+                                    <span className="truncate">{article.title} - <span className="font-semibold">{article.source}</span></span>
+                                </a>
+                            </li>
+                        ))}
+                    </ul>
                 </div>
             </div>
         </div>

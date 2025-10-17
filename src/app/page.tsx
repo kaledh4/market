@@ -6,6 +6,8 @@ import { getHistoricalDirections } from '@/lib/data';
 import { calculateBucketScore, aggregateGlobalScore, getDirectionFromG, calculateConfidence, analyzeM2Growth } from '@/lib/analysis';
 import ScoreDetailsCard from '@/components/dashboard/score-details-card';
 import { getBtcData, getEquitiesData, getGoldData, getM2Data, getNewsHeadlines } from '@/lib/api';
+import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
+import { AlertTriangle } from 'lucide-react';
 
 export default async function DashboardPage() {
   // 1. Data Ingestion from Live APIs
@@ -14,14 +16,34 @@ export default async function DashboardPage() {
     btcData,
     goldData,
     m2Data,
-    newsHeadlines,
+    newsArticles,
   ] = await Promise.all([
     getEquitiesData(),
-    getBtcData(60),
+    getBtcData(),
     getGoldData(),
     getM2Data(),
     getNewsHeadlines(),
   ]);
+
+  const hasApiData = [equitiesData, btcData, goldData, m2Data].every(d => d.length > 0);
+
+  if (!hasApiData) {
+    return (
+      <div className="flex flex-col min-h-screen bg-background">
+        <Header />
+        <main className="flex-1 p-4 md:p-6 lg:p-8 flex items-center justify-center">
+            <Alert variant="destructive" className="max-w-lg">
+                <AlertTriangle className="h-4 w-4" />
+                <AlertTitle>API Data Missing</AlertTitle>
+                <AlertDescription>
+                    Could not fetch live market data. The dashboard is using fallback data. Please ensure your API keys in the `.env` file are correct and that you have not exceeded the API rate limits.
+                </AlertDescription>
+            </Alert>
+        </main>
+      </div>
+    )
+  }
+
 
   const equitiesScore = calculateBucketScore(equitiesData, 'S&P 500');
   const btcScore = calculateBucketScore(btcData, 'BTC');
@@ -87,7 +109,7 @@ export default async function DashboardPage() {
              <RiskAssessmentCard 
                 m2Growth={m2Growth}
                 volatility={averageVolatility}
-                newsHeadlines={newsHeadlines}
+                newsArticles={newsArticles}
              />
           </div>
         </div>
