@@ -27,7 +27,7 @@ const AnalyzeMarketSentimentOutputSchema = z.object({
       'The overall sentiment score, ranging from -1 (negative) to 1 (positive), indicating the market sentiment.'
     ),
   sentimentBreakdown: z
-    .record(z.number())
+    .any()
     .describe(
       'A breakdown of sentiment scores for each asset, where keys are asset names and values are sentiment scores.'
     ),
