@@ -74,7 +74,7 @@ async function getAlphaVantageCommodity(commodity: 'GOLD' | 'SILVER' | 'PLATINUM
 
 // Fetch M2 Supply data from Alpha Vantage
 async function getM2Supply(): Promise<ChartDataPoint[]> {
-    const url = `${ALPHA_VANTAGE_BASE_URL}?function=M2&interval=monthly&apikey=${API_KEY}`;
+    const url = `${ALPHA_VANTAGE_BASE_URL}?function=MONEY_SUPPLY&interval=monthly&datatype=json&symbol=M2&apikey=${API_KEY}`;
     const data = await fetchApiData(url);
     if (!data || !data.data) {
         return [];
