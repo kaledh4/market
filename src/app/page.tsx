@@ -6,7 +6,7 @@ import InteractiveAnalysisCard from '@/components/dashboard/interactive-analysis
 import { getHistoricalDirections } from '@/lib/data';
 import { calculateBucketScore, aggregateGlobalScore, getDirectionFromG, calculateConfidence, analyzeM2Growth } from '@/lib/analysis';
 import ScoreDetailsCard from '@/components/dashboard/score-details-card';
-import { getBtcData, getEquitiesData, getGoldData, getM2Data } from '@/lib/api';
+import { getBtcData, getEquitiesData, getGoldData, getM2Data, getNewsHeadlines } from '@/lib/api';
 
 export default async function DashboardPage() {
   // 1. Data Ingestion from Live APIs
@@ -15,11 +15,13 @@ export default async function DashboardPage() {
     btcData,
     goldData,
     m2Data,
+    newsHeadlines,
   ] = await Promise.all([
     getEquitiesData(),
     getBtcData(60),
     getGoldData(),
     getM2Data(),
+    getNewsHeadlines(),
   ]);
 
   const equitiesScore = calculateBucketScore(equitiesData, 'S&P 500');
@@ -92,6 +94,7 @@ export default async function DashboardPage() {
              <RiskAssessmentCard 
                 m2Growth={m2Growth}
                 volatility={averageVolatility}
+                newsHeadlines={newsHeadlines}
              />
           </div>
 

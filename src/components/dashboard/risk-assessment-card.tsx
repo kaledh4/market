@@ -7,11 +7,12 @@ import { Skeleton } from '../ui/skeleton';
 type RiskAssessmentCardProps = {
     m2Growth: number;
     volatility: number;
+    newsHeadlines: string[];
 };
 
-async function RiskContent({ m2Growth, volatility }: RiskAssessmentCardProps) {
+async function RiskContent({ m2Growth, volatility, newsHeadlines }: RiskAssessmentCardProps) {
     const riskSummary = await summarizeMarketRisks({
-        newsHeadlines: [
+        newsHeadlines: newsHeadlines.length > 0 ? newsHeadlines : [
             "Fed signals potential rate hikes amid inflation fears.",
             "Tech stocks rally on strong earnings reports.",
             "Geopolitical tensions rise in Eastern Europe, impacting energy prices.",
