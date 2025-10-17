@@ -5,6 +5,13 @@ import { Badge } from '@/components/ui/badge';
 import { MarketDirection } from '@/lib/types';
 import { TrendingUp, TrendingDown, Minus, Gauge } from 'lucide-react';
 import GaugeChart from './gauge-chart';
+import {
+    Tooltip,
+    TooltipContent,
+    TooltipProvider,
+    TooltipTrigger,
+  } from "@/components/ui/tooltip"
+import { Info } from 'lucide-react';
 
 type MarketDirectionCardProps = {
   direction: MarketDirection;
@@ -47,8 +54,18 @@ export default function MarketDirectionCard({ direction, confidence, globalScore
         <div className="w-full h-40">
            <GaugeChart value={confidence} />
         </div>
-        <div className="text-sm text-muted-foreground">
+        <div className="text-sm text-muted-foreground flex items-center gap-2">
           Global Score: <span className={`font-bold ${config.text}`}>{globalScore.toFixed(2)}</span>
+          <TooltipProvider>
+            <Tooltip>
+                <TooltipTrigger asChild>
+                    <Info className="h-4 w-4 cursor-pointer" />
+                </TooltipTrigger>
+                <TooltipContent>
+                    <p className='max-w-xs'>A weighted score from -100 (Bearish) to 100 (Bullish) based on asset trends, momentum, and market risk.</p>
+                </TooltipContent>
+            </Tooltip>
+        </TooltipProvider>
         </div>
       </CardContent>
     </Card>

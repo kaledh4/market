@@ -4,37 +4,53 @@ import { BucketScore, ChartDataPoint, HistoricalData, MarketDirection } from "./
 const calculateEma = (data: number[], period: number): number[] => {
   if (data.length < period) return [];
   const k = 2 / (period + 1);
-  const emaArray = [data[0]];
+  let emaArray = [data[0]];
   for (let i = 1; i < data.length; i++) {
-    emaArray.push(data[i] * k + emaArray[i - 1] * (1 - k));
+    const nextEma = data[i] * k + emaArray[i - 1] * (1 - k);
+    emaArray.push(nextEma);
   }
   return emaArray;
 };
 
+
 // Helper for Relative Strength Index
 const calculateRsi = (data: number[], period = 14): number => {
   if (data.length < period + 1) return 50;
-  const series = data.slice(data.length - (period + 1));
+  
   let gains = 0;
   let losses = 0;
-
-  for (let i = 1; i < series.length; i++) {
-    const delta = series[i] - series[i - 1];
+  
+  // Calculate first average gain and loss
+  for (let i = 1; i <= period; i++) {
+    const delta = data[i] - data[i - 1];
     if (delta > 0) {
       gains += delta;
     } else {
       losses -= delta;
     }
   }
+  
+  let avgGain = gains / period;
+  let avgLoss = losses / period;
 
-  const avgGain = gains / period;
-  const avgLoss = losses / period;
+  // Smooth the averages for the rest of the data
+  for (let i = period + 1; i < data.length; i++) {
+    const delta = data[i] - data[i - 1];
+    if (delta > 0) {
+      avgGain = (avgGain * (period - 1) + delta) / period;
+      avgLoss = (avgLoss * (period - 1)) / period;
+    } else {
+      avgGain = (avgGain * (period - 1)) / period;
+      avgLoss = (avgLoss * (period - 1) - delta) / period;
+    }
+  }
 
   if (avgLoss === 0) return 100;
 
   const rs = avgGain / avgLoss;
   return 100 - (100 / (1 + rs));
 };
+
 
 // Helper for Volatility (standard deviation of returns)
 const calculateVolatility = (data: number[], window = 30): number => {
@@ -69,17 +85,17 @@ export function calculateBucketScore(data: ChartDataPoint[], name: string): Buck
   // Trend Score
   const isGoldenCross = ema20 > ema50;
   const trendDistPct = ((ema20 - ema50) / lastPrice) * 100;
-  const trendComponent = Math.tanh(trendDistPct / 5.0) * 100;
+  const trendComponent = Math.tanh(trendDistPct / 2.0) * 100; // More sensitive
 
   // Momentum Score
   const rsiVal = calculateRsi(prices, 14);
-  const rsiComponent = (rsiVal - 50) / 25 * 100; // Scaled more aggressively
+  const rsiComponent = (rsiVal - 50) / 20 * 100; // Scaled more aggressively
 
-  // Volatility Penalty
+  // Volatility Penalty (reduced weight)
   const volatility = calculateVolatility(prices, 30);
-  const volPenalty = Math.min(100, volatility * 2.5);
+  const volPenalty = Math.min(100, volatility * 1.0);
 
-  const score = 0.5 * trendComponent + 0.3 * rsiComponent - 0.2 * volPenalty;
+  const score = 0.5 * trendComponent + 0.4 * rsiComponent - 0.1 * volPenalty;
   
   const trendDescription = isGoldenCross ? `Golden Cross (EMA20 > EMA50)` : `Death Cross (EMA20 < EMA50)`;
   const momentumDescription = rsiVal > 70 ? `Overbought (RSI: ${rsiVal.toFixed(1)})` : rsiVal < 30 ? `Oversold (RSI: ${rsiVal.toFixed(1)})` : `Neutral (RSI: ${rsiVal.toFixed(1)})`;
@@ -118,7 +134,7 @@ export function aggregateGlobalScore(
 /**
  * Determines market direction from the global score.
  */
-export function getDirectionFromG(G: number, threshold = 20): MarketDirection {
+export function getDirectionFromG(G: number, threshold = 15): MarketDirection {
   if (G >= threshold) return "Bullish";
   if (G <= -threshold) return "Bearish";
   return "Sideways";
@@ -133,14 +149,20 @@ export function calculateConfidence(
   currentDirection: MarketDirection,
   history: HistoricalData[]
 ): number {
-  const base = Math.min(90, Math.abs(G) * 2.2);
-  const vol_factor = Math.max(0.1, 1 - volatility_avg / 150.0);
+  // Base confidence on the strength of the signal. A score of 50 or more is very strong.
+  const scoreStrength = Math.min(100, (Math.abs(G) / 50) * 100);
 
+  // Volatility reduces confidence. A volatility of 50% cuts confidence in half.
+  const volatilityDampener = Math.max(0, 1 - (volatility_avg / 100));
+
+  // Historical agreement provides a small boost or penalty.
   const agreementCount = history.filter(h => h.direction === currentDirection).length;
-  const history_agreement = agreementCount / history.length;
+  const historyAgreement = history.length > 0 ? agreementCount / history.length : 0.5;
+  const historyFactor = 0.8 + 0.4 * historyAgreement; // Factor between 0.8 and 1.2
+
+  const finalConfidence = scoreStrength * volatilityDampener * historyFactor;
   
-  const conf = base * vol_factor * (0.5 + 0.5 * history_agreement);
-  return Math.min(100, Math.max(0, conf));
+  return Math.min(100, Math.max(0, finalConfidence));
 }
 
 
