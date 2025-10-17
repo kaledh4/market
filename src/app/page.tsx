@@ -2,7 +2,6 @@ import Header from '@/components/dashboard/header';
 import MarketDirectionCard from '@/components/dashboard/market-direction-card';
 import HistoricalTimeline from '@/components/dashboard/historical-timeline';
 import RiskAssessmentCard from '@/components/dashboard/risk-assessment-card';
-import InteractiveAnalysisCard from '@/components/dashboard/interactive-analysis-card';
 import { getHistoricalDirections } from '@/lib/data';
 import { calculateBucketScore, aggregateGlobalScore, getDirectionFromG, calculateConfidence, analyzeM2Growth } from '@/lib/analysis';
 import ScoreDetailsCard from '@/components/dashboard/score-details-card';
@@ -84,16 +83,12 @@ export default async function DashboardPage() {
              <ScoreDetailsCard scores={marketData.scores} macroScore={marketData.macroScore} />
           </div>
 
-          <div className="md:col-span-1 lg:col-span-2 xl:col-span-2">
+          <div className="md:col-span-2 lg:col-span-3 xl:col-span-4">
              <RiskAssessmentCard 
                 m2Growth={m2Growth}
                 volatility={averageVolatility}
                 newsHeadlines={newsHeadlines}
              />
-          </div>
-
-          <div className="md:col-span-1 lg:col-span-1 xl:col-span-2">
-            <InteractiveAnalysisCard newsHeadlines={newsHeadlines.slice(0, 5)} />
           </div>
         </div>
       </main>
