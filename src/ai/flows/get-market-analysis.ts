@@ -21,14 +21,14 @@ const GetMarketAnalysisInputSchema = z.object({
         crypto: z.custom<BucketScore>(),
         gold: z.custom<BucketScore>(),
     }).describe("The individual scores for each asset class."),
-    macroScore: z.number().describe("The score derived from macro-economic indicators."),
-    m2Growth: z.number().describe("The annualized M2 money supply growth rate."),
-    averageVolatility: z.number().describe("The average annualized volatility across all assets."),
+    averageVolatility: z.number().describe("The average annualized volatility across all assets, treated as a macro risk indicator."),
     newsHeadlines: z.array(z.string()).describe("A list of recent financial news headlines."),
     newsSentiment: z.object({
         score: z.number().describe("A score from -1 (very negative) to 1 (very positive)."),
         label: z.string().describe("A label for the sentiment (e.g., 'Positive', 'Negative', 'Neutral').")
-    }).describe("The overall sentiment from the news headlines.")
+    }).describe("The overall sentiment from the news headlines."),
+    // m2Growth is deprecated but kept in the schema to avoid breaking changes if old clients call it.
+    m2Growth: z.number().optional().describe("DEPRECATED: This field is no longer used."),
 });
 export type GetMarketAnalysisInput = z.infer<typeof GetMarketAnalysisInputSchema>;
 
@@ -49,7 +49,7 @@ const prompt = ai.definePrompt({
 
 Your analysis must explain the final "Market Direction". Do not just state the data; interpret it.
 
-Crucially, if there are conflicting signals (e.g., news sentiment is 'Positive' but the overall direction is 'Bearish'), you MUST address this contradiction directly and explain the reasoning. For example, you might state that while breaking news is positive, it is being outweighed by strong negative technical trends or macro-economic concerns.
+Crucially, if there are conflicting signals (e.g., news sentiment is 'Positive' but the overall direction is 'Bearish'), you MUST address this contradiction directly and explain the reasoning. For example, you might state that while breaking news is positive, it is being outweighed by strong negative technical trends or high market-wide risk shown by volatility.
 
 Here is the data:
 - Final Market Direction: {{{marketDirection}}} (Global Score: {{{globalScore}}})
@@ -58,8 +58,7 @@ Here is the data:
   - Equities (S&P 500): {{scoresByBucket.equities.score}} (Trend: {{scoresByBucket.equities.trend}}, Momentum: {{scoresByBucket.equities.momentum}})
   - Crypto (BTC): {{scoresByBucket.crypto.score}} (Trend: {{scoresByBucket.crypto.trend}}, Momentum: {{scoresByBucket.crypto.momentum}})
   - Gold: {{scoresByBucket.gold.score}} (Trend: {{scoresByBucket.gold.trend}}, Momentum: {{scoresByBucket.gold.momentum}})
-- Macro Score: {{{macroScore}}} (Driven by M2 Growth of {{{m2Growth}}}%)
-- Average Volatility: {{{averageVolatility}}}%
+- Market Risk Indicator: Average Volatility is {{{averageVolatility}}}%. (Higher volatility implies higher risk and pushes the score down).
 
 Based on this data, provide your concise analysis as a single paragraph.`,
   config: {

@@ -11,7 +11,6 @@ type KeyMetricsTabsProps = {
   equitiesData: ChartDataPoint[];
   btcData: ChartDataPoint[];
   goldData: ChartDataPoint[];
-  m2Data: ChartDataPoint[];
 };
 
 const CustomTooltip = ({ active, payload, label }: any) => {
@@ -39,7 +38,7 @@ const CustomTooltip = ({ active, payload, label }: any) => {
 };
 
 const MarketChart = ({ data }: { data: ChartDataPoint[] }) => {
-  if (!data) return null;
+  if (!data || data.length === 0) return null;
   const chartDataWithIndicators = addIndicatorsToData(data);
   return (
     <ResponsiveContainer width="100%" height={300}>
@@ -58,20 +57,19 @@ const MarketChart = ({ data }: { data: ChartDataPoint[] }) => {
 };
 
 
-export default function KeyMetricsTabs({ equitiesData, btcData, goldData, m2Data }: KeyMetricsTabsProps) {
+export default function KeyMetricsTabs({ equitiesData, btcData, goldData }: KeyMetricsTabsProps) {
   return (
     <Card>
       <CardHeader>
         <CardTitle>Key Metrics</CardTitle>
-        <CardDescription>Time-series analysis of major asset classes and economic indicators.</CardDescription>
+        <CardDescription>Time-series analysis of major asset classes.</CardDescription>
       </CardHeader>
       <CardContent>
         <Tabs defaultValue="equities">
-          <TabsList className="grid w-full grid-cols-4">
-            <TabsTrigger value="equities"><Landmark className="h-4 w-4 mr-2"/>S&P 500</TabsTrigger>
+          <TabsList className="grid w-full grid-cols-3">
+            <TabsTrigger value="equities"><Landmark className="h-4 w-4 mr-2"/>S&amp;P 500</TabsTrigger>
             <TabsTrigger value="btc"><Bitcoin className="h-4 w-4 mr-2"/>BTC</TabsTrigger>
             <TabsTrigger value="gold"><Briefcase className="h-4 w-4 mr-2"/>Gold</TabsTrigger>
-            <TabsTrigger value="m2"><Activity className="h-4 w-4 mr-2"/>M2 Growth</TabsTrigger>
           </TabsList>
           <TabsContent value="equities" className="mt-4">
             <MarketChart data={equitiesData} />
@@ -81,9 +79,6 @@ export default function KeyMetricsTabs({ equitiesData, btcData, goldData, m2Data
           </TabsContent>
           <TabsContent value="gold" className="mt-4">
              <MarketChart data={goldData} />
-          </TabsContent>
-          <TabsContent value="m2" className="mt-4">
-            <MarketChart data={m2Data} />
           </TabsContent>
         </Tabs>
       </CardContent>

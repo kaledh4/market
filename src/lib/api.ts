@@ -2,17 +2,14 @@ import { ChartDataPoint, NewsArticle } from '@/lib/types';
 import { subDays, format } from 'date-fns';
 import fetch from 'node-fetch';
 
-const ALPHA_VANTAGE_BASE_URL = 'https://www.alphavantage.co/query';
-const AV_API_KEY = process.env.ALPHA_VANTAGE_API_KEY || 'M8ZOZVG8QL2CSORH';
-
 const NEWS_API_BASE_URL = 'https://newsapi.org/v2/everything';
 const NEWS_API_KEY = process.env.NEWS_API_KEY || '80bb488adbdb45e7af4654d43934018b';
 
 // --- FALLBACK DATA ---
-const generateFallbackData = (days: number): ChartDataPoint[] => {
+const generateFallbackData = (days: number, base: number, volatility: number): ChartDataPoint[] => {
     return Array.from({ length: days }, (_, i) => ({
       date: format(subDays(new Date(), days - 1 - i), 'yyyy-MM-dd'),
-      value: 100 + Math.sin(i / 20) * 20 + Math.random() * 10,
+      value: base + Math.sin(i / 20) * (base * volatility/100) + (Math.random() - 0.5) * (base * volatility/100 * 0.5),
     }));
 };
 const fallbackNews: NewsArticle[] = [
@@ -24,18 +21,14 @@ const fallbackNews: NewsArticle[] = [
 ];
 
 // Helper function to handle API calls and basic error handling
-async function fetchApiData(url: string) {
+async function fetchApiData(url: string, options: any = {}) {
   try {
-    const response = await fetch(url);
+    const response = await fetch(url, options);
     if (!response.ok) {
       console.error(`API request failed: ${response.statusText} for URL: ${url}`);
       return null;
     }
     const data = await response.json();
-    if (data['Error Message'] || data['Note']) {
-      console.error('API call limit reached or error:', data['Error Message'] || data['Note']);
-      return null;
-    }
     if (data.status === 'error') {
       console.error('NewsAPI error:', data.message);
       return null;
@@ -47,65 +40,65 @@ async function fetchApiData(url: string) {
   }
 }
 
-// Fetch daily time series from Alpha Vantage
-async function getAlphaVantageTimeSeries(symbol: string): Promise<ChartDataPoint[]> {
-    if (!AV_API_KEY || AV_API_KEY === 'YOUR_API_KEY' || AV_API_KEY === 'M8ZOZVG8QL2CSORH') { 
-        console.warn("Alpha Vantage API Key not configured or is a placeholder. Returning fallback data.");
-        return generateFallbackData(100);
-    }
-    const url = `${ALPHA_VANTAGE_BASE_URL}?function=TIME_SERIES_DAILY_ADJUSTED&symbol=${symbol}&outputsize=compact&apikey=${AV_API_KEY}`;
-    const data = await fetchApiData(url);
-    if (!data || !data['Time Series (Daily)']) {
-        return generateFallbackData(100);
-    }
+// Fetch daily time series for SPY from a public endpoint
+async function getSPYPrices(): Promise<ChartDataPoint[]> {
+    const url = `https://query1.finance.yahoo.com/v8/finance/chart/SPY?region=US&lang=en-US&includePrePost=false&interval=1d&useYfid=true&range=100d&corsDomain=finance.yahoo.com&.tsrc=finance`;
+    try {
+        const data = await fetchApiData(url, { headers: { 'User-Agent': 'Mozilla/5.0' }});
+        if (!data || !data.chart || !data.chart.result || !data.chart.result[0]) {
+            console.error('Invalid SPY data received');
+            return generateFallbackData(100, 500, 15);
+        }
+        const timestamps = data.chart.result[0].timestamp;
+        const prices = data.chart.result[0].indicators.quote[0].close;
 
-    const timeSeries = data['Time Series (Daily)'];
-    return Object.entries(timeSeries)
-        .map(([date, values]: [string, any]) => ({
-        date,
-        value: parseFloat(values['4. close']),
-        }))
-        .reverse();
+        return timestamps.map((ts: number, i: number) => ({
+            date: format(new Date(ts * 1000), 'yyyy-MM-dd'),
+            value: prices[i],
+        }));
+
+    } catch (error) {
+        console.error('Failed to fetch SPY prices:', error);
+        return generateFallbackData(100, 500, 15);
+    }
 }
 
-// Fetch crypto time series from Alpha Vantage
-async function getAlphaVantageCryptoTimeSeries(symbol: string): Promise<ChartDataPoint[]> {
-    if (!AV_API_KEY || AV_API_KEY === 'YOUR_API_KEY' || AV_API_KEY === 'M8ZOZVG8QL2CSORH') {
-        console.warn("Alpha Vantage API Key not configured or is a placeholder. Returning fallback data.");
-        return generateFallbackData(100);
-    }
-    const url = `${ALPHA_VANTAGE_BASE_URL}?function=DIGITAL_CURRENCY_DAILY&symbol=${symbol}&market=USD&apikey=${AV_API_KEY}`;
-    const data = await fetchApiData(url);
-    if (!data || !data['Time Series (Digital Currency Daily)']) {
-        return generateFallbackData(100);
-    }
 
-    const timeSeries = data['Time Series (Digital Currency Daily)'];
-    return Object.entries(timeSeries)
-        .map(([date, values]: [string, any]) => ({
-            date,
-            value: parseFloat(values['4a. close (USD)']),
-        }))
-        .reverse();
+// Fetch daily time series for BTC from a public endpoint
+async function getBtcPrices(): Promise<ChartDataPoint[]> {
+    const url = `https://api.coingecko.com/api/v3/coins/bitcoin/market_chart?vs_currency=usd&days=100&interval=daily`;
+     try {
+        const data = await fetchApiData(url);
+        if (!data || !data.prices) {
+            console.error('Invalid BTC data received');
+            return generateFallbackData(100, 60000, 40);
+        }
+        return data.prices.map((item: any) => ({
+            date: format(new Date(item[0]), 'yyyy-MM-dd'),
+            value: item[1],
+        }));
+
+    } catch (error) {
+        console.error('Failed to fetch BTC prices:', error);
+        return generateFallbackData(100, 60000, 40);
+    }
 }
+
 
 // Fetch commodity data (like Gold) from a reliable source
 async function getGoldPrices(): Promise<ChartDataPoint[]> {
-    // Using a reliable public endpoint for gold prices as AlphaVantage is inconsistent.
     const url = `https://api.nbp.pl/api/cenyzlota/last/100/?format=json`;
     try {
         const response = await fetch(url);
         if (!response.ok) {
             console.error(`Gold API request failed: ${response.statusText}`);
-            return generateFallbackData(100);
+            return generateFallbackData(100, 2300, 10);
         }
         const data = await response.json();
         if (!data || !Array.isArray(data)) {
             console.error('Invalid gold price data received');
-            return generateFallbackData(100);
+            return generateFallbackData(100, 2300, 10);
         }
-        // This API returns price in PLN per gram. We'll convert to USD per ounce for a more standard metric.
-        // Approx conversion: 1 gram = 0.0321507 troy ounces. 1 PLN = 0.25 USD.
         const PLN_TO_USD = 0.25;
         const GRAM_TO_OUNCE = 31.1035;
         return data.map((item: any) => ({
@@ -115,23 +108,14 @@ async function getGoldPrices(): Promise<ChartDataPoint[]> {
 
     } catch (error) {
         console.error('Failed to fetch gold prices:', error);
-        return generateFallbackData(100);
+        return generateFallbackData(100, 2300, 10);
     }
 }
 
 
-// Fetch M2 Supply data from Alpha Vantage
+// Fetch M2 Supply data - No longer used, but kept for potential future use.
 async function getM2Supply(): Promise<ChartDataPoint[]> {
-    if (!AV_API_KEY || AV_API_KEY === 'YOUR_API_KEY' || AV_API_KEY === 'M8ZOZVG8QL2CSORH') return generateFallbackData(104);
-    const url = `${ALPHA_VANTAGE_BASE_URL}?function=M2&interval=monthly&apikey=${AV_API_KEY}`;
-    const data = await fetchApiData(url);
-    if (!data || !data.data) {
-        return generateFallbackData(104);
-    }
-    return data.data.map((item: any) => ({
-        date: item.date,
-        value: parseFloat(item.value),
-    })).reverse().slice(-104); // Last 2 years approx
+    return generateFallbackData(104, 21000, 5); 
 }
 
 // Fetch news headlines from NewsAPI.org
@@ -152,7 +136,7 @@ export async function getNewsHeadlines(): Promise<NewsArticle[]> {
     }));
 }
 
-export const getBtcData = (): Promise<ChartDataPoint[]> => getAlphaVantageCryptoTimeSeries('BTC');
-export const getEquitiesData = (): Promise<ChartDataPoint[]> => getAlphaVantageTimeSeries('SPY');
-export const getGoldData = (): Promise<ChartDataPoint[]> => getGoldPrices();
-export const getM2Data = (): Promise<ChartDataPoint[]> => getM2Supply();
+export const getBtcData = getBtcPrices;
+export const getEquitiesData = getSPYPrices;
+export const getGoldData = getGoldPrices;
+export const getM2Data = getM2Supply;

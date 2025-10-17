@@ -3,9 +3,9 @@ import MarketDirectionCard from '@/components/dashboard/market-direction-card';
 import HistoricalTimeline from '@/components/dashboard/historical-timeline';
 import RiskAssessmentCard from '@/components/dashboard/risk-assessment-card';
 import { getHistoricalDirections } from '@/lib/data';
-import { calculateBucketScore, aggregateGlobalScore, getDirectionFromG, calculateConfidence, analyzeM2Growth } from '@/lib/analysis';
+import { calculateBucketScore, aggregateGlobalScore, getDirectionFromG, calculateConfidence } from '@/lib/analysis';
 import ScoreDetailsCard from '@/components/dashboard/score-details-card';
-import { getBtcData, getEquitiesData, getGoldData, getM2Data, getNewsHeadlines } from '@/lib/api';
+import { getBtcData, getEquitiesData, getGoldData, getNewsHeadlines } from '@/lib/api';
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
 import { AlertTriangle } from 'lucide-react';
 import { getMarketAnalysis } from '@/ai/flows/get-market-analysis';
@@ -18,17 +18,15 @@ export default async function DashboardPage() {
     equitiesData,
     btcData,
     goldData,
-    m2Data,
     newsArticles,
   ] = await Promise.all([
     getEquitiesData(),
     getBtcData(),
     getGoldData(),
-    getM2Data(),
     getNewsHeadlines(),
   ]);
 
-  const hasApiData = [equitiesData, btcData, goldData, m2Data].every(d => d.length > 0);
+  const hasApiData = [equitiesData, btcData, goldData].every(d => d.length > 0);
 
   if (!hasApiData) {
     return (
@@ -37,9 +35,9 @@ export default async function DashboardPage() {
         <main className="flex-1 p-4 md:p-6 lg:p-8 flex items-center justify-center">
             <Alert variant="destructive" className="max-w-lg">
                 <AlertTriangle className="h-4 w-4" />
-                <AlertTitle>API Data Missing</AlertTitle>
+                <AlertTitle>API Data Unavailable</AlertTitle>
                 <AlertDescription>
-                    Could not fetch live market data. The dashboard may be using fallback data. Please ensure your API keys in the `.env` file are correct and that you have not exceeded the API rate limits.
+                    Could not fetch live market data. The dashboard might be displaying fallback data. This can happen if public APIs are temporarily down or rate limits are exceeded. Please try again later.
                 </AlertDescription>
             </Alert>
         </main>
@@ -53,20 +51,18 @@ export default async function DashboardPage() {
   const cryptoScore = calculateBucketScore(btcData, 'Crypto');
   const goldScore = calculateBucketScore(goldData, 'Gold');
   
-  const { macroScore, m2Growth } = analyzeM2Growth(m2Data);
-  
   // 2. Aggregation
   const scoresByBucket = {
     equities: equitiesScore.score,
     crypto: cryptoScore.score,
     gold: goldScore.score,
   };
-  const globalScore = aggregateGlobalScore(scoresByBucket, macroScore);
+  const averageVolatility = (equitiesScore.volatility + cryptoScore.volatility + goldScore.volatility) / 3;
+  const globalScore = aggregateGlobalScore(scoresByBucket, averageVolatility);
   const direction = getDirectionFromG(globalScore);
 
   // 3. Confidence
   const historicalData = getHistoricalDirections();
-  const averageVolatility = (equitiesScore.volatility + cryptoScore.volatility + goldScore.volatility) / 3;
   const confidence = calculateConfidence(globalScore, averageVolatility, direction, historicalData);
 
   const marketData = {
@@ -78,7 +74,7 @@ export default async function DashboardPage() {
       crypto: cryptoScore,
       gold: goldScore,
     },
-    macroScore,
+    averageVolatility,
   };
 
   // 4. AI Analysis
@@ -91,8 +87,8 @@ export default async function DashboardPage() {
       crypto: cryptoScore,
       gold: goldScore
     },
-    macroScore: macroScore,
-    m2Growth: m2Growth,
+    // Note: m2Growth is no longer used, passing volatility instead
+    m2Growth: 0, 
     averageVolatility: averageVolatility,
     newsHeadlines: newsHeadlines,
     newsSentiment: {
@@ -124,12 +120,11 @@ export default async function DashboardPage() {
               equitiesData={equitiesData}
               btcData={btcData}
               goldData={goldData}
-              m2Data={m2Data}
             />
           </div>
 
           <div className="md:col-span-2 lg:col-span-3 xl:col-span-4">
-             <ScoreDetailsCard scores={marketData.scores} macroScore={marketData.macroScore} />
+             <ScoreDetailsCard scores={marketData.scores} averageVolatility={marketData.averageVolatility} />
           </div>
 
           <div className="md-col-span-2 lg:col-span-3 xl:col-span-4">

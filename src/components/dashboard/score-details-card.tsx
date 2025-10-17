@@ -1,7 +1,6 @@
-
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import { BucketScore } from '@/lib/types';
-import { Activity } from 'lucide-react';
+import { Activity, Zap } from 'lucide-react';
 import { Progress } from '../ui/progress';
 import {
     Tooltip,
@@ -16,7 +15,7 @@ type ScoreDetailsCardProps = {
         crypto: BucketScore;
         gold: BucketScore;
     },
-    macroScore: number;
+    averageVolatility: number;
 }
 
 const ScoreBar = ({ score, label, tooltip }: { score: number, label: string, tooltip: string }) => {
@@ -50,15 +49,16 @@ const ScoreBar = ({ score, label, tooltip }: { score: number, label: string, too
     )
 }
 
-export default function ScoreDetailsCard({ scores, macroScore }: ScoreDetailsCardProps) {
+export default function ScoreDetailsCard({ scores, averageVolatility }: ScoreDetailsCardProps) {
     const scoreItems = [scores.equities, scores.crypto, scores.gold];
+    const riskScore = -1 * Math.min(100, averageVolatility * 1.5);
     
     const formatPrice = (price: number) => {
         return price.toLocaleString('en-US', {
             style: 'currency',
             currency: 'USD',
-            minimumFractionDigits: 2,
-            maximumFractionDigits: 2,
+            minimumFractionDigits: price > 1 ? 2 : 4,
+            maximumFractionDigits: price > 1 ? 2 : 4,
         });
     }
 
@@ -91,13 +91,16 @@ export default function ScoreDetailsCard({ scores, macroScore }: ScoreDetailsCar
                 </div>
             ))}
              <div className="p-4 rounded-lg bg-secondary/30 flex flex-col">
-                <h4 className="font-semibold text-sm mb-2">Macro (M2)</h4>
+                <div className="flex justify-between items-baseline mb-2">
+                    <h4 className="font-semibold text-sm">Market Risk</h4>
+                    <Zap className="h-5 w-5 text-yellow-400" />
+                </div>
                 <div className="space-y-3 flex-grow">
-                    <ScoreBar score={macroScore} label="M2 Growth" tooltip="Impact of annualized M2 money supply growth." />
+                    <ScoreBar score={riskScore} label="Volatility" tooltip={`Impact of market-wide volatility (${averageVolatility.toFixed(1)}%). Higher vol increases risk.`} />
                 </div>
                 <div className="mt-4 pt-3 border-t border-border/50 flex justify-between items-center">
                         <span className="text-xs font-bold">Signal Score</span>
-                        <span className={`text-sm font-bold ${macroScore > 10 ? 'text-green-400' : macroScore < -10 ? 'text-red-400' : ''}`}>{macroScore.toFixed(1)}</span>
+                        <span className={`text-sm font-bold ${riskScore > 10 ? 'text-green-400' : riskScore < -10 ? 'text-red-400' : ''}`}>{riskScore.toFixed(1)}</span>
                 </div>
             </div>
         </div>

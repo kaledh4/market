@@ -2,6 +2,7 @@ import { BucketScore, ChartDataPoint, HistoricalData, MarketDirection } from "./
 
 // Helper for Exponential Moving Average
 const calculateEma = (data: number[], period: number): number[] => {
+  if (data.length < period) return [];
   const k = 2 / (period + 1);
   const emaArray = [data[0]];
   for (let i = 1; i < data.length; i++) {
@@ -12,8 +13,8 @@ const calculateEma = (data: number[], period: number): number[] => {
 
 // Helper for Relative Strength Index
 const calculateRsi = (data: number[], period = 14): number => {
-  if (data.length < period) return 50;
-  const series = data.slice(-period-1);
+  if (data.length < period + 1) return 50;
+  const series = data.slice(data.length - (period + 1));
   let gains = 0;
   let losses = 0;
 
@@ -99,14 +100,18 @@ export function calculateBucketScore(data: ChartDataPoint[], name: string): Buck
  */
 export function aggregateGlobalScore(
   scoresByBucket: { [key: string]: number },
-  macroScore: number
+  averageVolatility: number,
 ): number {
   const weights = { equities: 0.5, crypto: 0.3, gold: 0.2 };
-  let total = 0;
+  let assetScore = 0;
   for (const key in scoresByBucket) {
-    total += (weights[key as keyof typeof weights] || 0) * scoresByBucket[key];
+    assetScore += (weights[key as keyof typeof weights] || 0) * scoresByBucket[key];
   }
-  total += 0.3 * macroScore;
+
+  // Volatility acts as a macro risk indicator. Higher volatility pushes the score down.
+  const riskScore = -1 * Math.min(100, averageVolatility * 1.5);
+  
+  const total = 0.8 * assetScore + 0.2 * riskScore;
   return total;
 }
 
@@ -157,7 +162,7 @@ export function analyzeM2Growth(m2Data: ChartDataPoint[]) {
 }
 
 export function addIndicatorsToData(data: ChartDataPoint[]): ChartDataPoint[] {
-    if (!data) return [];
+    if (!data || data.length === 0) return [];
     const prices = data.map(d => d.value);
     if (prices.length < 50) return data;
 
