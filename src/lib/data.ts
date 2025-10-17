@@ -1,5 +1,5 @@
 import { ChartDataPoint, HistoricalData, MarketDirection } from "@/lib/types";
-import { subDays, format, subWeeks } from 'date-fns';
+import { subDays, format, subMonths, subWeeks } from 'date-fns';
 
 // Simulates generating time-series data with some trend and noise.
 const generateTimeSeries = (
@@ -55,7 +55,7 @@ export const generateM2Data = (weeks: number): ChartDataPoint[] => {
 export const getHistoricalDirections = (): HistoricalData[] => {
   const directions: MarketDirection[] = ["Bullish", "Bullish", "Sideways", "Bearish", "Sideways", "Bullish"];
   return directions.map((direction, i) => {
-    const date = subDays(new Date(), (5-i) * 30);
+    const date = subMonths(new Date(), 5-i);
     return {
       date: format(date, 'MMM yyyy'),
       direction,
