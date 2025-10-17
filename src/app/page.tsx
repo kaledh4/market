@@ -8,6 +8,8 @@ import ScoreDetailsCard from '@/components/dashboard/score-details-card';
 import { getBtcData, getEquitiesData, getGoldData, getM2Data, getNewsHeadlines } from '@/lib/api';
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
 import { AlertTriangle } from 'lucide-react';
+import { getMarketAnalysis } from '@/ai/flows/get-market-analysis';
+import { analyzeMarketSentiment } from '@/ai/flows/analyze-market-sentiment';
 
 export default async function DashboardPage() {
   // 1. Data Ingestion from Live APIs
@@ -44,7 +46,8 @@ export default async function DashboardPage() {
     )
   }
 
-
+  const newsHeadlines = newsArticles.map(a => a.title);
+  
   const equitiesScore = calculateBucketScore(equitiesData, 'S&P 500');
   const btcScore = calculateBucketScore(btcData, 'BTC');
   const goldScore = calculateBucketScore(goldData, 'Gold');
@@ -84,6 +87,27 @@ export default async function DashboardPage() {
     macroScore,
   };
 
+  // 4. AI Analysis
+  const sentimentResult = await analyzeMarketSentiment({ newsHeadlines: newsHeadlines.slice(0, 5) });
+  const marketAnalysis = await getMarketAnalysis({
+    marketDirection: direction,
+    globalScore: globalScore,
+    scoresByBucket: {
+      equities: equitiesScore,
+      crypto: cryptoScore,
+      gold: goldScore
+    },
+    macroScore: macroScore,
+    m2Growth: m2Growth,
+    averageVolatility: averageVolatility,
+    newsHeadlines: newsHeadlines,
+    newsSentiment: {
+      score: sentimentResult.overallSentimentScore,
+      label: sentimentResult.overallSentimentScore > 0.15 ? "Positive" : sentimentResult.overallSentimentScore < -0.15 ? "Negative" : "Neutral",
+    }
+  });
+
+
   return (
     <div className="flex flex-col min-h-screen bg-background">
       <Header />
@@ -107,8 +131,7 @@ export default async function DashboardPage() {
 
           <div className="md:col-span-2 lg:col-span-3 xl:col-span-4">
              <RiskAssessmentCard 
-                m2Growth={m2Growth}
-                volatility={averageVolatility}
+                analysis={marketAnalysis.analysis}
                 newsArticles={newsArticles}
              />
           </div>

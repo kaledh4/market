@@ -31,7 +31,8 @@ const prompt = ai.definePrompt({
   name: 'summarizeMarketRisksPrompt',
   input: {schema: SummarizeMarketRisksInputSchema},
   output: {schema: SummarizeMarketRisksOutputSchema},
-  prompt: `You are an expert financial analyst. Summarize the top market risks based on the following information:\n\nNews Headlines: {{{newsHeadlines}}}\nM2 Growth: {{{m2Growth}}}\nVolatility: {{{volatility}}}\n\nProvide a concise summary of the major risks to the market.`,config: {
+  prompt: `You are an expert financial analyst. Summarize the top market risks based on the following information:\n\nNews Headlines: {{{newsHeadlines}}}\nM2 Growth: {{{m2Growth}}}%\nVolatility: {{{volatility}}}%\n\nProvide a concise summary of the major risks to the market.`,
+  config: {
     safetySettings: [
       {
         category: 'HARM_CATEGORY_DANGEROUS_CONTENT',
