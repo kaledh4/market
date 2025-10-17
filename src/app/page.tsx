@@ -1,4 +1,4 @@
-import Header from '@/components/dashboard/header';
+import HeaderClient from '@/components/dashboard/header-client';
 import MarketDirectionCard from '@/components/dashboard/market-direction-card';
 import HistoricalTimeline from '@/components/dashboard/historical-timeline';
 import RiskAssessmentCard from '@/components/dashboard/risk-assessment-card';
@@ -30,7 +30,7 @@ export default async function DashboardPage() {
   if (!hasApiData) {
     return (
       <div className="flex flex-col min-h-screen bg-background">
-        <Header />
+        <HeaderClient />
         <main className="flex-1 p-4 md:p-6 lg:p-8 flex items-center justify-center">
             <Alert variant="destructive" className="max-w-lg">
                 <AlertTriangle className="h-4 w-4" />
@@ -97,7 +97,7 @@ export default async function DashboardPage() {
 
   return (
     <div className="flex flex-col min-h-screen bg-background">
-      <Header />
+      <HeaderClient />
       <main className="flex-1 p-4 md:p-6 lg:p-8">
         <div className="grid gap-6 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
           <div className="lg:col-span-2 xl:col-span-1">
