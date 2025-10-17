@@ -5,12 +5,11 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { ChartDataPoint } from '@/lib/types';
 import { addIndicatorsToData } from '@/lib/analysis';
 import { AreaChart, Area, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer, Legend } from 'recharts';
-import { Landmark, Coins, Activity, Briefcase, Bitcoin, CircleDollarSign } from 'lucide-react';
+import { Landmark, Coins, Activity, Briefcase, Bitcoin } from 'lucide-react';
 
 type KeyMetricsTabsProps = {
   equitiesData: ChartDataPoint[];
   btcData: ChartDataPoint[];
-  ethData: ChartDataPoint[];
   goldData: ChartDataPoint[];
   m2Data: ChartDataPoint[];
 };
@@ -40,6 +39,7 @@ const CustomTooltip = ({ active, payload, label }: any) => {
 };
 
 const MarketChart = ({ data }: { data: ChartDataPoint[] }) => {
+  if (!data) return null;
   const chartDataWithIndicators = addIndicatorsToData(data);
   return (
     <ResponsiveContainer width="100%" height={300}>
@@ -58,7 +58,7 @@ const MarketChart = ({ data }: { data: ChartDataPoint[] }) => {
 };
 
 
-export default function KeyMetricsTabs({ equitiesData, btcData, ethData, goldData, m2Data }: KeyMetricsTabsProps) {
+export default function KeyMetricsTabs({ equitiesData, btcData, goldData, m2Data }: KeyMetricsTabsProps) {
   return (
     <Card>
       <CardHeader>
@@ -67,10 +67,9 @@ export default function KeyMetricsTabs({ equitiesData, btcData, ethData, goldDat
       </CardHeader>
       <CardContent>
         <Tabs defaultValue="equities">
-          <TabsList className="grid w-full grid-cols-5">
+          <TabsList className="grid w-full grid-cols-4">
             <TabsTrigger value="equities"><Landmark className="h-4 w-4 mr-2"/>S&P 500</TabsTrigger>
             <TabsTrigger value="btc"><Bitcoin className="h-4 w-4 mr-2"/>BTC</TabsTrigger>
-            <TabsTrigger value="eth"><CircleDollarSign className="h-4 w-4 mr-2"/>ETH</TabsTrigger>
             <TabsTrigger value="gold"><Briefcase className="h-4 w-4 mr-2"/>Gold</TabsTrigger>
             <TabsTrigger value="m2"><Activity className="h-4 w-4 mr-2"/>M2 Growth</TabsTrigger>
           </TabsList>
@@ -79,9 +78,6 @@ export default function KeyMetricsTabs({ equitiesData, btcData, ethData, goldDat
           </TabsContent>
           <TabsContent value="btc" className="mt-4">
              <MarketChart data={btcData} />
-          </TabsContent>
-          <TabsContent value="eth" className="mt-4">
-             <MarketChart data={ethData} />
           </TabsContent>
           <TabsContent value="gold" className="mt-4">
              <MarketChart data={goldData} />

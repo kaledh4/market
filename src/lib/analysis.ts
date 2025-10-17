@@ -157,6 +157,7 @@ export function analyzeM2Growth(m2Data: ChartDataPoint[]) {
 }
 
 export function addIndicatorsToData(data: ChartDataPoint[]): ChartDataPoint[] {
+    if (!data) return [];
     const prices = data.map(d => d.value);
     if (prices.length < 50) return data;
 
