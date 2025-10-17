@@ -13,8 +13,7 @@ import {
 type ScoreDetailsCardProps = {
     scores: {
         equities: BucketScore;
-        btc: BucketScore;
-        eth: BucketScore;
+        crypto: BucketScore;
         gold: BucketScore;
     },
     macroScore: number;
@@ -52,7 +51,7 @@ const ScoreBar = ({ score, label, tooltip }: { score: number, label: string, too
 }
 
 export default function ScoreDetailsCard({ scores, macroScore }: ScoreDetailsCardProps) {
-    const scoreItems = [scores.equities, scores.btc, scores.eth, scores.gold];
+    const scoreItems = [scores.equities, scores.crypto, scores.gold];
   return (
     <Card className="h-full">
       <CardHeader>
@@ -63,7 +62,7 @@ export default function ScoreDetailsCard({ scores, macroScore }: ScoreDetailsCar
         <CardDescription>Breakdown of how each signal contributes to the global score.</CardDescription>
       </CardHeader>
       <CardContent className="space-y-4">
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
             {scoreItems.map(item => (
                 <div key={item.name} className="p-3 rounded-lg bg-secondary/30">
                     <h4 className="font-semibold text-sm mb-2">{item.name}</h4>

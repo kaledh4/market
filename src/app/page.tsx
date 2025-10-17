@@ -3,36 +3,34 @@ import MarketDirectionCard from '@/components/dashboard/market-direction-card';
 import HistoricalTimeline from '@/components/dashboard/historical-timeline';
 import RiskAssessmentCard from '@/components/dashboard/risk-assessment-card';
 import InteractiveAnalysisCard from '@/components/dashboard/interactive-analysis-card';
-import KeyMetricsTabs from '@/components/dashboard/key-metrics-tabs';
 import { getHistoricalDirections } from '@/lib/data';
 import { calculateBucketScore, aggregateGlobalScore, getDirectionFromG, calculateConfidence, analyzeM2Growth } from '@/lib/analysis';
 import ScoreDetailsCard from '@/components/dashboard/score-details-card';
-import { getBtcData, getEthData, getEquitiesData, getGoldData, getM2Data } from '@/lib/api';
+import { getBtcData, getEquitiesData, getGoldData, getM2Data } from '@/lib/api';
 
 export default async function DashboardPage() {
   // 1. Data Ingestion from Live APIs
   const [
     equitiesData,
     btcData,
-    ethData,
     goldData,
     m2Data,
   ] = await Promise.all([
     getEquitiesData(),
     getBtcData(60),
-    getEthData(60),
     getGoldData(),
     getM2Data(),
   ]);
 
   const equitiesScore = calculateBucketScore(equitiesData, 'S&P 500');
   const btcScore = calculateBucketScore(btcData, 'BTC');
-  const ethScore = calculateBucketScore(ethData, 'ETH');
   const goldScore = calculateBucketScore(goldData, 'Gold');
   
   const cryptoScore = {
-    score: (btcScore.score * 0.7) + (ethScore.score * 0.3),
-    volatility: (btcScore.volatility * 0.7) + (ethScore.volatility * 0.3),
+    ...btcScore,
+    name: 'Crypto',
+    score: btcScore.score,
+    volatility: btcScore.volatility,
   };
 
   const { macroScore, m2Growth } = analyzeM2Growth(m2Data);
@@ -58,8 +56,6 @@ export default async function DashboardPage() {
     scores: {
       equities: equitiesScore,
       crypto: cryptoScore,
-      btc: btcScore,
-      eth: ethScore,
       gold: goldScore,
     },
     macroScore,
@@ -86,16 +82,6 @@ export default async function DashboardPage() {
           
           <div className="lg:col-span-1 xl:col-span-3">
              <HistoricalTimeline data={historicalData} />
-          </div>
-
-          <div className="md:col-span-2 lg:col-span-3 xl:col-span-4">
-            <KeyMetricsTabs 
-              equitiesData={equitiesData}
-              btcData={btcData}
-              ethData={ethData}
-              goldData={goldData}
-              m2Data={m2Data}
-            />
           </div>
 
           <div className="md:col-span-2 lg:col-span-3 xl:col-span-4">
