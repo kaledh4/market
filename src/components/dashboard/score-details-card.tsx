@@ -1,7 +1,7 @@
 
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import { BucketScore } from '@/lib/types';
-import { TrendingUp, TrendingDown, Minus, Activity, Wind, Waves } from 'lucide-react';
+import { Activity } from 'lucide-react';
 import { Progress } from '../ui/progress';
 import {
     Tooltip,
