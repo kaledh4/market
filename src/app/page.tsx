@@ -10,7 +10,6 @@ import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
 import { AlertTriangle } from 'lucide-react';
 import { getMarketAnalysis } from '@/ai/flows/get-market-analysis';
 import { analyzeMarketSentiment } from '@/ai/flows/analyze-market-sentiment';
-import KeyMetricsTabs from '@/components/dashboard/key-metrics-tabs';
 
 export default async function DashboardPage() {
   // 1. Data Ingestion from Live APIs
@@ -87,8 +86,6 @@ export default async function DashboardPage() {
       crypto: cryptoScore,
       gold: goldScore
     },
-    // Note: m2Growth is no longer used, passing volatility instead
-    m2Growth: 0, 
     averageVolatility: averageVolatility,
     newsHeadlines: newsHeadlines,
     newsSentiment: {
@@ -113,14 +110,6 @@ export default async function DashboardPage() {
           
           <div className="lg:col-span-1 xl:col-span-3">
              <HistoricalTimeline data={historicalData} />
-          </div>
-          
-          <div className="md:col-span-2 lg:col-span-3 xl:col-span-4">
-            <KeyMetricsTabs 
-              equitiesData={equitiesData}
-              btcData={btcData}
-              goldData={goldData}
-            />
           </div>
 
           <div className="md:col-span-2 lg:col-span-3 xl:col-span-4">
