@@ -17,14 +17,13 @@ export default async function DashboardPage() {
   const equitiesScore = calculateBucketScore(equitiesData);
 
   const { macroScore, m2Growth } = analyzeM2Growth(m2Data);
-  const newsScore = -5; // Mock news score
   
   // 2. Aggregation
   const scoresByBucket = {
     equities: equitiesScore.score,
     crypto: cryptoScore.score,
   };
-  const globalScore = aggregateGlobalScore(scoresByBucket, macroScore, newsScore);
+  const globalScore = aggregateGlobalScore(scoresByBucket, macroScore);
   const direction = getDirectionFromG(globalScore);
 
   // 3. Confidence
@@ -41,13 +40,11 @@ export default async function DashboardPage() {
       crypto: cryptoScore,
     },
     macroScore,
-    newsScore,
   };
 
   const initialScoresForAI = {
     equitiesScore: equitiesScore.score,
     cryptoScore: cryptoScore.score,
-    newsScore: newsScore,
   };
 
   return (

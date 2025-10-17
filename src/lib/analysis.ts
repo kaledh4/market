@@ -91,16 +91,14 @@ export function calculateBucketScore(data: ChartDataPoint[]) {
  */
 export function aggregateGlobalScore(
   scoresByBucket: { [key: string]: number },
-  macroScore: number,
-  newsScore: number
+  macroScore: number
 ): number {
-  const weights = { equities: 0.5, crypto: 0.3 };
+  const weights = { equities: 0.6, crypto: 0.4 };
   let total = 0;
   for (const key in scoresByBucket) {
-    total += (weights[key as keyof typeof weights] || 0.1) * scoresByBucket[key];
+    total += (weights[key as keyof typeof weights] || 0) * scoresByBucket[key];
   }
   total += 0.3 * macroScore;
-  total += 0.2 * newsScore;
   return total;
 }
 

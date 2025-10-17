@@ -10,8 +10,7 @@ export type BucketScore = {
 export type InitialScores = {
   equitiesScore: number;
   cryptoScore: number;
-  newsScore: number;
-}
+};
 
 export type HistoricalData = {
   date: string;
